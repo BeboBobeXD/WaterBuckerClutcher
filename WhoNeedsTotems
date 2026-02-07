@@ -1,0 +1,124 @@
+import minescript as ms
+from time import sleep
+from math import ceil
+px, py, pz = ms.player_position()
+print(ms.getblock(px,py-1,pz))
+
+def get_blocks():
+    px, py, pz = ms.player_position()
+    if pz < 0:
+        pz -= 1
+    if px < 0:
+        px -= 1
+    if abs(px - round(px,0)) >= 0.3:#standing on one block on the x axis
+        if abs(pz - round(pz,0)) >= 0.3:
+            return 1
+        else:
+            return 12
+    else:
+        if abs(pz - round(pz,0)) >= 0.3:
+            return 21
+        else:
+            return 22
+
+def blocksStandingOn():
+    standingOn = get_blocks()
+    px, py, pz = ms.player_position()
+    if pz < 0:
+        pz -= 1
+    if px < 0:
+        px -= 1   
+    blocksToCheck = [(px, py-1, pz)]
+
+
+    if standingOn == 12:#multiple z
+        if 0 > pz:
+            if abs(pz-int(pz)) > 0.7:#
+                blocksToCheck.append((px, py-1, ceil(abs(pz))*-1))
+            else: # < 0.3
+                blocksToCheck.append((px, py-1, (ceil(abs(pz))-1.01)*-1))
+        else:
+            if abs(pz-int(pz)) > 0.7:#
+                blocksToCheck.append((px, py-1, ceil(abs(pz))))
+            else: # < 0.3
+                blocksToCheck.append((px, py-1, (ceil(abs(pz))-1.01)))
+
+    elif standingOn == 21:
+        if 0 > px:
+            if abs(px-int(px)) > 0.7:#
+                blocksToCheck.append((ceil(abs(px))*-1, py-1, pz))
+            else: # < 0.3
+                blocksToCheck.append(((ceil(abs(px))-1.01)*-1, py-1, pz))
+        else:
+            if abs(px-int(px)) > 0.7:#
+                blocksToCheck.append((ceil(abs(px)), py-1, pz))
+            else: # < 0.3
+                blocksToCheck.append((ceil(abs(px))-1.01, py-1, pz))
+
+    elif standingOn == 22:
+        if 0 > pz:
+            if abs(pz-int(pz)) > 0.7:#
+                finalz = ceil(abs(pz))*-1
+                blocksToCheck.append((px, py-1, ceil(abs(pz))*-1))
+            else: # < 0.3
+                finalz = (ceil(abs(pz))-1.01)*-1
+                blocksToCheck.append((px, py-1, (ceil(abs(pz))-1.01)*-1))
+        else:
+            if abs(pz-int(pz)) > 0.7:#
+                finalz = ceil(abs(pz))
+                blocksToCheck.append((px, py-1, ceil(abs(pz))))
+            else: # < 0.3
+                finalz = (ceil(abs(pz))-1.01)
+                blocksToCheck.append((px, py-1, (ceil(abs(pz))-1.01)))
+
+        if 0 > px:
+            if abs(px-int(px)) > 0.7:#
+                finalx = ceil(abs(px))*-1
+                blocksToCheck.append((ceil(abs(px))*-1, py-1, pz))
+            else: # < 0.3
+                finalx = (ceil(abs(px))-1.01)*-1
+                blocksToCheck.append(((ceil(abs(px))-1.01)*-1, py-1, pz))
+        else:
+            if abs(px-int(px)) > 0.7:#
+                finalx = ceil(abs(px))
+                blocksToCheck.append((ceil(abs(px)), py-1, pz))
+            else: # < 0.3
+                finalx = ceil(abs(px))-1.01
+                blocksToCheck.append((ceil(abs(px))-1.01, py-1, pz))
+
+        blocksToCheck.append((finalx, py-1, finalz))
+    return blocksToCheck
+
+def clutch():
+    hotbar = [item for item in ms.player_inventory() if item.slot <= 8]
+    for tool in hotbar:
+        if tool.item == "minecraft:water_bucket":
+            ms.player_inventory_select_slot(tool.slot)
+            px, py, pz = ms.player_position()
+            ms.player_look_at(px, py-1, pz)
+
+            while not ms.player_get_targeted_block(2+abs(ms.player().velocity[1]*2)):
+                pass
+
+ 
+            for i in range(2):
+                ms.player_press_use(True)
+                ms.player_press_use(False)
+                sleep(0.2)
+            break
+        
+def is_falling():
+    
+    py = ms.player_position()[1]
+    blocksToCheck = blocksStandingOn()
+    for blocks in range(0,5):
+        for row in blocksToCheck:
+            if ms.getblock(row[0],row[1]-blocks,row[2]) != "minecraft:air":#if theres blocks under you
+                return False#not falling
+    
+    if ms.player_position()[1] < py:
+        return True#falling since theres only air blocks below you.
+
+while True:
+    if is_falling():
+        clutch()
